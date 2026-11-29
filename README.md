@@ -1,4 +1,4 @@
-# Handmade Shop — Customization Guide
+# Maker's Bench — Customization Guide
 
 This project is a single-file, zero-dependency storefront (`index.html`) powered by a `SHOP_CONFIG` object. Everything you need to customize—branding, colors, categories, products, and checkout behavior—lives inside the `<script>` section at the bottom of the file.
 
