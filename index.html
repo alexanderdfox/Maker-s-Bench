@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Maker's Bench — Handmade Shop</title>
+  <title>Handmade Shop</title>
   <style>
     :root {
       --bg: #faf7f2;
@@ -11,8 +11,11 @@
       --text: #221f1d;
       --muted: #665f59;
       --accent: #9c4a27;
+      --accent-text: #ffffff;
       --border: #e5ddd3;
+      --radius: 8px;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -21,133 +24,440 @@
       color: var(--text);
       line-height: 1.5;
     }
+
     header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 1rem;
       padding: 1rem 2rem;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
-    .brand { font-weight: 700; font-size: 1.25rem; }
-    .cart-status {
-      padding: 0.4rem 0.8rem;
+    .brand-title { font-weight: 700; font-size: 1.25rem; }
+    .brand-sub { color: var(--muted); font-size: 0.85rem; }
+
+    button, input {
+      font: inherit;
       border: 1px solid var(--border);
-      border-radius: 999px;
-      font-size: 0.9rem;
+      border-radius: var(--radius);
+      padding: 0.45rem 0.9rem;
     }
-    main { max-width: 1000px; margin: 2rem auto; padding: 0 1.5rem; }
-    .filters { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
     button {
       cursor: pointer;
-      border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 0.45rem 0.9rem;
-      border-radius: 6px;
-      font-size: 0.9rem;
     }
     button.active, button.primary {
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
       border-color: var(--accent);
     }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    main { max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem; }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .search-box { min-width: 240px; background: var(--surface); }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 1.25rem;
     }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1rem;
+      border-radius: var(--radius);
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
-    .thumb {
-      height: 150px;
-      border-radius: 6px;
+    .media {
+      position: relative;
+      aspect-ratio: 4 / 3;
       background: #efe7dc;
+      overflow: hidden;
+    }
+    .media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .media-fallback {
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 1rem;
+      text-align: center;
       color: var(--muted);
       font-size: 0.85rem;
-      margin-bottom: 0.75rem;
+    }
+    .badge {
+      position: absolute;
+      top: 0.6rem;
+      left: 0.6rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .card-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 0.75rem;
     }
     .meta { color: var(--muted); font-size: 0.85rem; }
-    .price { font-weight: 700; margin: 0.5rem 0 0.75rem; }
+    .desc { font-size: 0.9rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .price { font-weight: 700; font-size: 1.05rem; }
+
+    /* Cart Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      justify-content: flex-end;
+      z-index: 20;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      height: 100%;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .qty-controls { display: flex; align-items: center; gap: 0.35rem; }
+    .qty-controls button { padding: 0.2rem 0.55rem; }
+    .empty-state { color: var(--muted); text-align: center; padding: 2rem 0; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">Maker's Bench</div>
-    <div class="cart-status" id="cart-summary">Cart: 0 items ($0.00)</div>
+    <div>
+      <div class="brand-title" id="shop-name"></div>
+      <div class="brand-sub" id="shop-tagline"></div>
+    </div>
+    <button id="open-cart-btn">Cart (0)</button>
   </header>
 
   <main>
-    <h1>Handmade &amp; Vintage Goods</h1>
-    <div class="filters" id="filters">
-      <button class="active" data-cat="all">All</button>
-      <button data-cat="ceramics">Ceramics</button>
-      <button data-cat="textiles">Textiles</button>
-      <button data-cat="prints">Prints</button>
+    <div class="controls">
+      <div class="filters" id="filters"></div>
+      <input
+        type="search"
+        id="search-input"
+        class="search-box"
+        placeholder="Search items or makers..."
+        aria-label="Search items or makers"
+      />
     </div>
     <div class="grid" id="product-grid"></div>
   </main>
 
+  <div class="drawer-backdrop" id="cart-drawer">
+    <aside class="drawer" aria-label="Shopping cart">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="margin:0;">Your Cart</h2>
+          <button id="close-cart-btn">Close</button>
+        </div>
+        <div id="cart-items"></div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:1rem;">
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:0.75rem;">
+          <span>Total</span>
+          <span id="cart-total">$0.00</span>
+        </div>
+        <button class="primary" id="checkout-btn" style="width:100%;">Proceed to Checkout</button>
+      </div>
+    </aside>
+  </div>
+
   <script>
-    const products = [
-      { id: 1, title: "Speckled Stoneware Mug", maker: "Clara Studio", cat: "ceramics", price: 28.00 },
-      { id: 2, title: "Hand-Loomed Linen Runner", maker: "North Loom", cat: "textiles", price: 46.00 },
-      { id: 3, title: "Linocut Botanical Print", maker: "Ink & Grain", cat: "prints", price: 22.00 },
-      { id: 4, title: "Wheel-Thrown Serving Bowl", maker: "Clara Studio", cat: "ceramics", price: 54.00 }
-    ];
+    // =========================================================================
+    // 1. SHOP CONFIGURATION — Edit everything for your store here
+    // =========================================================================
+    const SHOP_CONFIG = {
+      name: "Maker's Bench",
+      tagline: "Independent craftspeople · No algorithms, no AI",
+      currency: "$",
+      orderEmail: "orders@example.com", // Fallback if products don't use direct checkoutUrl
+      theme: {
+        bg: "#faf7f2",
+        surface: "#ffffff",
+        text: "#221f1d",
+        muted: "#665f59",
+        accent: "#9c4a27",
+        accentText: "#ffffff",
+        border: "#e5ddd3"
+      },
+      categories: [
+        { id: "all", label: "All Goods" },
+        { id: "ceramics", label: "Ceramics" },
+        { id: "textiles", label: "Textiles" },
+        { id: "prints", label: "Prints" },
+        { id: "woodwork", label: "Woodwork" }
+      ],
+      products: [
+        {
+          id: "mug-01",
+          title: "Speckled Stoneware Mug",
+          maker: "Clara Studio",
+          category: "ceramics",
+          price: 28.00,
+          badge: "Small Batch",
+          description: "12 oz wheel-thrown mug with raw iron-flecked clay base.",
+          image: "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=800&q=80",
+          checkoutUrl: "" // Optional: paste a Stripe Payment Link or PayPal URL here
+        },
+        {
+          id: "linen-02",
+          title: "Hand-Loomed Linen Runner",
+          maker: "North Loom",
+          category: "textiles",
+          price: 46.00,
+          badge: "",
+          description: "100% flax linen table runner woven on a traditional floor loom.",
+          image: "https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=800&q=80",
+          checkoutUrl: ""
+        },
+        {
+          id: "print-03",
+          title: "Linocut Botanical Print",
+          maker: "Ink & Grain",
+          category: "prints",
+          price: 22.00,
+          badge: "Signed Edition",
+          description: "Hand-pulled block print on 300gsm archival cotton rag paper.",
+          image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=800&q=80",
+          checkoutUrl: ""
+        },
+        {
+          id: "bowl-04",
+          title: "Carved Walnut Serving Bowl",
+          maker: "Timber & Gouge",
+          category: "woodwork",
+          price: 64.00,
+          badge: "One of a Kind",
+          description: "Finished with raw beeswax and cold-pressed walnut oil.",
+          image: "https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=800&q=80",
+          checkoutUrl: ""
+        }
+      ]
+    };
 
-    let cartCount = 0;
-    let cartTotal = 0;
-    let activeCat = "all";
+    // =========================================================================
+    // 2. APPLICATION LOGIC — No edits required unless extending features
+    // =========================================================================
+    let activeCategory = "all";
+    let searchQuery = "";
+    let cart = JSON.parse(localStorage.getItem("open_shop_cart") || "{}");
 
-    const grid = document.getElementById("product-grid");
-    const summary = document.getElementById("cart-summary");
+    function applyTheme() {
+      const root = document.documentElement;
+      const t = SHOP_CONFIG.theme;
+      root.style.setProperty("--bg", t.bg);
+      root.style.setProperty("--surface", t.surface);
+      root.style.setProperty("--text", t.text);
+      root.style.setProperty("--muted", t.muted);
+      root.style.setProperty("--accent", t.accent);
+      root.style.setProperty("--accent-text", t.accentText);
+      root.style.setProperty("--border", t.border);
 
-    function render() {
-      const visible = activeCat === "all"
-        ? products
-        : products.filter(p => p.cat === activeCat);
+      document.title = `${SHOP_CONFIG.name} — Handmade Shop`;
+      document.getElementById("shop-name").textContent = SHOP_CONFIG.name;
+      document.getElementById("shop-tagline").textContent = SHOP_CONFIG.tagline;
+    }
 
-      grid.innerHTML = visible.map(p => `
+    function formatMoney(amount) {
+      return `${SHOP_CONFIG.currency}${amount.toFixed(2)}`;
+    }
+
+    function saveCart() {
+      localStorage.setItem("open_shop_cart", JSON.stringify(cart));
+      renderCart();
+    }
+
+    function addToCart(productId) {
+      cart[productId] = (cart[productId] || 0) + 1;
+      saveCart();
+    }
+
+    function updateQty(productId, delta) {
+      const next = (cart[productId] || 0) + delta;
+      if (next <= 0) delete cart[productId];
+      else cart[productId] = next;
+      saveCart();
+    }
+
+    function renderFilters() {
+      const container = document.getElementById("filters");
+      container.innerHTML = SHOP_CONFIG.categories.map(cat => `
+        <button
+          class="${cat.id === activeCategory ? "active" : ""}"
+          data-cat="${cat.id}"
+        >${cat.label}</button>
+      `).join("");
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("product-grid");
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = SHOP_CONFIG.products.filter(p => {
+        const matchesCat = activeCategory === "all" || p.category === activeCategory;
+        const matchesQuery = !q ||
+          p.title.toLowerCase().includes(q) ||
+          p.maker.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q);
+        return matchesCat && matchesQuery;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-state">No items match your current filter.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => `
         <article class="card">
           <div>
-            <div class="thumb">Photo: ${p.title}</div>
-            <strong>${p.title}</strong>
-            <div class="meta">by ${p.maker} · ${p.cat}</div>
-          </div>
-          <div>
-            <div class="price">$${p.price.toFixed(2)}</div>
-            <button class="primary" onclick="addToCart(${p.price})">Add to Cart</button>
+            <div class="media">
+              ${p.badge ? `<span class="badge">${p.badge}</span>` : ""}
+              ${p.image
+                ? `<img src="${p.image}" alt="${p.title}" loading="lazy" onerror="this.outerHTML='<div class=\\'media-fallback\\'>${p.title}</div>'" />`
+                : `<div class="media-fallback">${p.title}</div>`
+              }
+            </div>
+            <div class="card-body">
+              <div>
+                <strong>${p.title}</strong>
+                <div class="meta">by ${p.maker}</div>
+                <p class="desc">${p.description}</p>
+              </div>
+              <div class="price-row">
+                <span class="price">${formatMoney(p.price)}</span>
+                <button class="primary" onclick="addToCart('${p.id}')">Add to Cart</button>
+              </div>
+            </div>
           </div>
         </article>
       `).join("");
     }
 
-    function addToCart(price) {
-      cartCount += 1;
-      cartTotal += price;
-      summary.textContent = `Cart: ${cartCount} ${cartCount === 1 ? "item" : "items"} ($${cartTotal.toFixed(2)})`;
+    function renderCart() {
+      const entries = Object.entries(cart)
+        .map(([id, qty]) => ({ product: SHOP_CONFIG.products.find(p => p.id === id), qty }))
+        .filter(item => item.product);
+
+      const totalCount = entries.reduce((sum, item) => sum + item.qty, 0);
+      const totalPrice = entries.reduce((sum, item) => sum + item.product.price * item.qty, 0);
+
+      document.getElementById("open-cart-btn").textContent = `Cart (${totalCount})`;
+      document.getElementById("cart-total").textContent = formatMoney(totalPrice);
+      document.getElementById("checkout-btn").disabled = entries.length === 0;
+
+      const list = document.getElementById("cart-items");
+      if (!entries.length) {
+        list.innerHTML = `<div class="empty-state">Your cart is empty.</div>`;
+        return;
+      }
+
+      list.innerHTML = entries.map(({ product, qty }) => `
+        <div class="cart-item">
+          <div>
+            <strong>${product.title}</strong>
+            <div class="meta">${formatMoney(product.price)} each · ${product.maker}</div>
+          </div>
+          <div class="qty-controls">
+            <button onclick="updateQty('${product.id}', -1)" aria-label="Decrease quantity">-</button>
+            <span>${qty}</span>
+            <button onclick="updateQty('${product.id}', 1)" aria-label="Increase quantity">+</button>
+          </div>
+        </div>
+      `).join("");
     }
 
     document.getElementById("filters").addEventListener("click", (e) => {
       if (e.target.tagName !== "BUTTON") return;
-      document.querySelectorAll("#filters button").forEach(b => b.classList.remove("active"));
-      e.target.classList.add("active");
-      activeCat = e.target.dataset.cat;
-      render();
+      activeCategory = e.target.dataset.cat;
+      renderFilters();
+      renderProducts();
     });
 
-    render();
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderProducts();
+    });
+
+    const drawer = document.getElementById("cart-drawer");
+    document.getElementById("open-cart-btn").addEventListener("click", () => drawer.classList.add("open"));
+    document.getElementById("close-cart-btn").addEventListener("click", () => drawer.classList.remove("open"));
+    drawer.addEventListener("click", (e) => { if (e.target === drawer) drawer.classList.remove("open"); });
+
+    document.getElementById("checkout-btn").addEventListener("click", () => {
+      const entries = Object.entries(cart)
+        .map(([id, qty]) => ({ product: SHOP_CONFIG.products.find(p => p.id === id), qty }))
+        .filter(item => item.product);
+
+      // If single item has a direct payment link, open it
+      if (entries.length === 1 && entries[0].product.checkoutUrl) {
+        window.open(entries[0].product.checkoutUrl, "_blank", "noopener");
+        return;
+      }
+
+      // Otherwise compose a plain-text order summary email
+      const lines = entries.map(i => `- ${i.qty}x ${i.product.title} (${formatMoney(i.product.price * i.qty)})`);
+      const total = entries.reduce((sum, i) => sum + i.product.price * i.qty, 0);
+      const body = encodeURIComponent(`Hello ${SHOP_CONFIG.name},\n\nI would like to order:\n${lines.join("\n")}\n\nTotal: ${formatMoney(total)}`);
+      window.location.href = `mailto:${SHOP_CONFIG.orderEmail}?subject=${encodeURIComponent("New Order Request")}&body=${body}`;
+    });
+
+    applyTheme();
+    renderFilters();
+    renderProducts();
+    renderCart();
   </script>
 </body>
 </html>
